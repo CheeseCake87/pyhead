@@ -97,6 +97,56 @@ def test_copy_and_extend_does_not_mutate_original():
     assert "Only on h2" in str(h2.compile())
 
 
+# ---------- copy_extend ----------
+
+
+def test_copy_extend_adds_elements_to_the_copy():
+    h1 = Head([Page(title="Original")])
+    h2 = h1.copy_extend([Description("Only on h2")])
+    assert "Only on h2" in str(h2.compile())
+    assert "<title>Original</title>" in str(h2.compile())
+
+
+def test_copy_extend_does_not_mutate_original():
+    h1 = Head([Page(title="Original")])
+    h1.copy_extend([Description("Only on h2")])
+    assert "Only on h2" not in str(h1.compile())
+    assert len(h1._elements) == 1
+
+
+def test_copy_extend_is_deep():
+    h1 = Head([Description("orig")])
+    h2 = h1.copy_extend([Script("a.js")])
+    h1.e["description"]._description = "mutated"
+    assert "orig" in str(h2.compile())
+    assert "mutated" not in str(h2.compile())
+
+
+def test_repeated_copy_extend_does_not_accumulate():
+    base = Head([Page(title="Base")])
+    a = base.copy_extend([Script("a.js")])
+    b = base.copy_extend([Script("b.js")])
+    c = base.copy_extend([Script("c.js")])
+
+    assert "a.js" in str(a.compile())
+    assert "b.js" not in str(a.compile())
+
+    assert "b.js" in str(b.compile())
+    assert "a.js" not in str(b.compile())
+
+    assert "c.js" in str(c.compile())
+    assert "a.js" not in str(c.compile())
+    assert "b.js" not in str(c.compile())
+
+
+def test_cpe_matches_copy_extend():
+    h1 = Head([Page(title="Base")])
+    assert str(h1.cpe([Script("a.js")]).compile()) == str(
+        h1.copy_extend([Script("a.js")]).compile()
+    )
+    assert len(h1._elements) == 1
+
+
 # ---------- Page replaces earlier Page fields ----------
 
 

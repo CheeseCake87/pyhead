@@ -198,12 +198,14 @@ class Head:
 
             head = head.copy_extend([Description("This is my website.")])
 
+        The original Head is left untouched; the extra elements only exist on
+        the returned copy.
+
         :param elements_:
         :return: The copied and extended Head object.
         :rtype: Head
         """
-        self._elements = [*self._elements, *elements_]
-        return Head(deepcopy(self._elements))
+        return Head(deepcopy([*self._elements, *elements_]))
 
     def cp(self) -> "Head":
         """
