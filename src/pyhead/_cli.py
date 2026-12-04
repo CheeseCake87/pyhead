@@ -4,12 +4,12 @@ from typing import Optional
 
 import click
 
+from ._favicon_gen import SUPPORTED_EXTENSIONS, FaviconGenerationError, generate
 from .elements import Link, Favicon
 
 
 def check_source(source: Path) -> Optional[Path]:
-    supported_file_ext = [".png", ".jpg", ".jpeg", ".gif", ".svg", ".tiff"]
-    if source.is_file() and source.suffix.lower() in supported_file_ext:
+    if source.is_file() and source.suffix.lower() in SUPPORTED_EXTENSIONS:
         return source
     else:
         return None
@@ -55,7 +55,13 @@ def cli() -> None:
 
 
 @cli.command("favicons")
-@click.option("--source", "-s", type=click.Path(), help="Path to the raw favicon file.")
+@click.option(
+    "--source",
+    "-s",
+    type=click.Path(),
+    required=True,
+    help="Path to the raw favicon file.",
+)
 @click.option(
     "--output",
     "-o",
@@ -80,60 +86,63 @@ def generate_favicons(
     source: Path, output: Path, href_prefix: str, skip_code_generation: bool
 ) -> None:
     """
-    Generate favicons from a source favicon file, supported file formats are [png, jpg, jpeg, gif, svg, tiff].
+    Generate favicons from a source image, supported file formats are
+    [png, jpg, jpeg, gif, svg, tiff, webp].
 
     Paths are relative to the current working directory.
     """
-    try:
-        from favicons import Favicons
-    except ImportError as e:
-        raise click.ClickException(
-            "The 'favicons' library is required for this command. "
-            "Install it with 'pip install favicons'."
-        ) from e
-
     cwd = Path.cwd()
-    source = cwd / source
     output_dir = cwd / output
 
-    raw_favicon = check_source(source)
+    raw_favicon = check_source(cwd / source)
     html_code = output_dir / "favicon-delete_me_after_use.html"
     object_code = output_dir / "favicon-delete_me_after_use.py"
 
     if raw_favicon is None:
         raise click.ClickException(
             "Source file either does not exist, or is the incorrect format of "
-            "[png, jpg, jpeg, gif, svg, tiff]"
+            "[png, jpg, jpeg, gif, svg, tiff, webp]"
         )
 
-    if not output_dir.exists():
-        output_dir.mkdir()
+    favicon_tags = Favicon()
 
-    with Favicons(raw_favicon, output_dir) as favicons:
-        favicons.generate()  # type: ignore
-        favicon_tags = Favicon()
-        for icon, meta in favicon_tags._icon_reference.items():
-            setattr(
-                favicon_tags,
-                icon,
-                Link(
-                    **{k: v for k, v in meta.items() if k != "generated_filename"},
-                    href=_join_href(href_prefix, meta["generated_filename"]),
-                ),
-            )
+    try:
+        generate(
+            raw_favicon,
+            output_dir,
+            (
+                meta["generated_filename"]
+                for meta in favicon_tags._icon_reference.values()
+            ),
+        )
+    except FaviconGenerationError as e:
+        raise click.ClickException(str(e)) from e
 
-        if not skip_code_generation:
-            html_code.write_text(favicon_tags(), encoding="utf-8")
-            object_code.write_text(
-                dedent(
-                    py_file.format(
-                        **{
-                            k: _join_href(href_prefix, v["generated_filename"])
-                            for k, v in favicon_tags._icon_reference.items()
-                        }
-                    )
-                )
+    if skip_code_generation:
+        return
+
+    for icon, meta in favicon_tags._icon_reference.items():
+        setattr(
+            favicon_tags,
+            icon,
+            Link(
+                **{k: v for k, v in meta.items() if k != "generated_filename"},
+                href=_join_href(href_prefix, meta["generated_filename"]),
+            ),
+        )
+
+    html_code.write_text(favicon_tags(), encoding="utf-8")
+    object_code.write_text(
+        dedent(
+            py_file.format(
+                **{
+                    k: _join_href(href_prefix, v["generated_filename"])
+                    for k, v in favicon_tags._icon_reference.items()
+                }
             )
+        ),
+        encoding="utf-8",
+    )
 
 
 if __name__ == "__main__":
