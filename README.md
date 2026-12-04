@@ -504,25 +504,27 @@ without loading the tag library — handy for simple pages.
 
 You can generate favicons from a source image using the cli command `pyhead favicons -s favicon-gen-test.png`
 
-This uses the python package `favicons` to generate the favicons.
-
-You need to install the `favicons` package to use this command.
+Images are generated with [Pillow](https://pypi.org/project/pillow/) (and [resvg-py](https://pypi.org/project/resvg-py/) for SVG sources), install them with the `favicons` extra:
 
 ```bash
-pip install favicons
+pip install "pyhead[favicons]"
 ```
 
 All paths in the cli command are relative to the current working directory.
 
 Only the following source formats are supported:
 
-png, jpg, jpeg, gif, svg, tiff
+png, jpg, jpeg, gif, svg, tiff, webp
+
+A square source image works best. Non-square sources are scaled to fit and centred on a transparent background.
 
 `-s, --source` This will look for the image file to use
 
 `-o, --output` This will be the output directory for the favicons
 
 `-hp, --href-prefix` This will prefix the href tag in the output html
+
+`-scg, --skip-code-generation` Only generate the images, skip the html and python files
 
 The following command:
 
@@ -554,7 +556,6 @@ favicon-delete_me_after_use.py
 mstile-70x70.png
 mstile-270x270.png
 mstile-310x150.png
-mstile-310x310.png
 ```
 
 The `favicon-delete_me_after_use.html` file will contain the following:
