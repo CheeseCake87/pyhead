@@ -16,6 +16,7 @@ dependencies = [
 [project.optional-dependencies]
 flask = ["flask>=3.0"]
 django = ["django>=4.2"]
+favicons = ["pillow>=10.1", "resvg-py>=0.2"]
 
 [dependency-groups]
 dev = [
@@ -23,7 +24,9 @@ dev = [
     "django>=4.2",
     "flit>=3.9.0",
     "mypy>=1.4.1",
-    "pre-commit>=2.21.0",
+    "pillow>=10.1",
+    "resvg-py>=0.2",
+    "pre-commit>=4.0",
     "pyright>=1.1.403",
     "pytest>=8.0",
     "pytest-django>=4.8",
