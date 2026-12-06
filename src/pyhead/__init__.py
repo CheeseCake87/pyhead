@@ -1,8 +1,7 @@
 from copy import deepcopy
-from glob import escape
 from typing import Optional, TypeAlias
 
-from markupsafe import Markup
+from markupsafe import Markup, escape
 
 from .__version__ import __version__
 from .elements import (

@@ -42,6 +42,16 @@ def test_head_title_attr_is_set():
     assert h.render_title_tag == "My Title"
 
 
+def test_head_title_method_escapes_html():
+    h = Head([Page(title="<b>Fish & Chips</b>")])
+    assert h.title() == "&lt;b&gt;Fish &amp; Chips&lt;/b&gt;"
+    assert isinstance(h.title(), Markup)
+
+
+def test_head_title_method_without_title():
+    assert Head([]).title() == ""
+
+
 def test_head_skip_title():
     h = Head([Page(title="T")])
     out = str(h.compile(render_title_tag=False))
